@@ -5,7 +5,7 @@ description: 'Every product field, by type, with examples in a theme and over th
 
 A product page gets `product`, which has the same fields as `GET /v1/products/{slug}`. A listing's products have the fields of `GET /v1/products`, a shorter set for cards. Prices are in the shopper's market and currency.
 
-How much you draw yourself is up to you. Draw the whole page from these fields, or hand parts of it to the [web components](/web-components/introduction). Buying (variants, stock and adding to the cart) is always best left to the components, so it's always right.
+How much you draw yourself is up to you. Draw the whole page from these fields, or hand parts of it to the [web components](/web-components/introduction). Adding to the cart is always the add to cart component, which keeps the cart right whatever your page looks like.
 
 ## Every product
 
@@ -106,9 +106,41 @@ document.querySelector('#product').innerHTML = `
 
 </CodeGroup>
 
-<Note>
-**Products sold in variants.** `<marzipan-addtocart>` is the button on its own, with no variant selector. For a product with variants or options, use [`<marzipan-product view="full">`](/web-components/product), which includes the selector.
-</Note>
+## Products sold in variants
+
+A product sold in sizes, colours or packs lists them in `variants`. Draw the choice however suits your theme, and tell the add to cart button which one was picked with `variant-id`.
+
+```liquid templates/product.liquid
+{% if product.variants.size > 0 %}
+  {%- assign first = product.variants | where: 'inStock', true | first | default: product.variants.first -%}
+
+  <fieldset class="sizes">
+    <legend>Size</legend>
+    {% for variant in product.variants %}
+      <label>
+        <input type="radio" name="variant" value="{{ variant.id }}"
+          {% if variant.id == first.id %}checked{% endif %}
+          {% unless variant.inStock %}disabled{% endunless %}>
+        {{ variant.name }}{% unless variant.inStock %} (sold out){% endunless %}
+      </label>
+    {% endfor %}
+  </fieldset>
+
+  <marzipan-addtocart id="buy" product-id="{{ product.id }}" variant-id="{{ first.id }}"></marzipan-addtocart>
+
+  <script>
+    document.querySelector('.sizes').addEventListener('change', event => {
+      document.getElementById('buy').setAttribute('variant-id', event.target.value)
+    })
+  </script>
+{% else %}
+  <marzipan-addtocart product-id="{{ product.id }}"></marzipan-addtocart>
+{% endif %}
+```
+
+Each variant has `id`, `name`, `attributes` (such as `Size: Magnum`), `image`, `stock` and `inStock`.
+
+If you'd rather not draw the choice yourself, [`<marzipan-product view="full">`](/web-components/product) draws the whole product, sizes included.
 
 ## A product card
 
