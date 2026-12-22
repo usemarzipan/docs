@@ -1,0 +1,130 @@
+---
+title: 'Products'
+description: 'Every product field, by type, with examples in a theme and over the API.'
+---
+
+A product page gets `product`, which has the same fields as `GET /v1/products/{slug}`. A listing's products have the fields of `GET /v1/products`, a shorter set for cards. Prices are in the shopper's market and currency.
+
+How much you draw yourself is up to you. Draw the whole page from these fields, or hand parts of it to the [web components](/web-components/introduction). Buying (variants, stock and adding to the cart) is always best left to the components, so it's always right.
+
+## Every product
+
+| Field | What it is |
+| --- | --- |
+| `id`, `name`, `slug`, `url` | |
+| `productType` | `physical`, `bundle`, `subscription`, `event` or `voucher`. The fields below depend on it |
+| `description`, `summary` | HTML |
+| `sku`, `barcode` | |
+| `price`, `priceRaw` | The price, formatted (`£23.99`) and in minor units (`2399`) |
+| `salePrice`, `salePriceRaw` | The reduced price when it's on sale, otherwise null. `price` is then the full price |
+| `subscriberPrice`, `subscriberPriceRaw` | The club members' price, where there is one (not on subscriptions) |
+| `currency` | `code` and `symbol` |
+| `images.product` | The gallery, in order: `src`, `alt`, `type` (`image` or `video`), `width`, `height` |
+| `primaryImage` | The first of them, or null |
+| `variants`, `variantOptions` | Sizes, colours and so on. Empty unless it's sold in variants |
+| `attributes` | The data sheet: `name`, `value`, and the `group` it belongs under |
+| `options` | Choices the shopper makes, like engraving text |
+| `collections` | The collections it's in |
+| `relatedProducts`, `upsellProducts` | Product cards |
+| `awards`, `reviews` | |
+| `availability` | Who can buy it: `always`, `all`, `available` or `subscribers` |
+| `stock`, `lowStock` | Stock left, and the low-stock message (`lowStock.isLowStock`, `lowStock.text`) |
+| `maxPerCustomer` | |
+| `metaTitle`, `metaDescription`, `metaImage` | SEO |
+
+## By type
+
+| `productType` | Also has |
+| --- | --- |
+| `physical` | `subscriptionOptions` |
+| `bundle` | `bundleItems` (product cards), `subscriptionOptions` |
+| `subscription` | `subscriptionType`, `billingFrequency` (months between deliveries), `billingFrequencies`, `pricingType`, `fixedQuantity`, `deliveryIncluded` |
+| `event` | `event`: `startDate`, `endDate`, `startTime`, `endTime`, `formattedDateTime`, `location`, `isSoldOut`, `salesClosed`, `waitlistEnabled`, `depositEnabled`, `depositAmount`, and `occurrences` for a recurring event |
+| `voucher` | `voucherPlan`: `denominations`, `customAmount`, `customAmountMin`, `customAmountMax` |
+
+## A product page, both ways
+
+The same page drawn in a theme, and on your own site from the API.
+
+<CodeGroup>
+
+```liquid templates/product.liquid
+<article>
+  {% for image in product.images.product limit: 4 %}
+    <img src="{{ image | image_url: 900 }}" alt="{{ image.alt | default: product.name | escape }}">
+  {% endfor %}
+
+  <h1>{{ product.name }}</h1>
+
+  <p class="price">
+    {% if product.salePrice %}
+      <s>{{ product.price }}</s> {{ product.salePrice }}
+    {% else %}
+      {{ product.price }}
+    {% endif %}
+  </p>
+
+  {% if product.productType == 'event' %}
+    <p>{{ product.event.formattedDateTime }}, {{ product.event.location }}</p>
+  {% endif %}
+
+  {{ product.description }}
+
+  <marzipan-addtocart product-id="{{ product.id }}" product-type="{{ product.productType }}" show-quantity></marzipan-addtocart>
+
+  <dl>
+    {% for attribute in product.attributes %}
+      <dt>{{ attribute.name }}</dt><dd>{{ attribute.value }}</dd>
+    {% endfor %}
+  </dl>
+</article>
+```
+
+```javascript Your own site
+const res = await fetch(`https://api.marzipan.co/v1/products/${slug}`, {
+  headers: { Authorization: `Bearer ${publishableKey}` },
+})
+const product = await res.json()
+
+const price = product.salePrice
+  ? `<s>${product.price}</s> ${product.salePrice}`
+  : product.price
+
+const event = product.productType === 'event'
+  ? `<p>${product.event.formattedDateTime}, ${product.event.location}</p>`
+  : ''
+
+document.querySelector('#product').innerHTML = `
+  ${product.images.product.slice(0, 4).map(image => `<img src="${image.src}?width=900" alt="${image.alt ?? product.name}">`).join('')}
+  <h1>${product.name}</h1>
+  <p class="price">${price}</p>
+  ${event}
+  ${product.description ?? ''}
+  <marzipan-addtocart product-id="${product.id}" product-type="${product.productType}" show-quantity></marzipan-addtocart>
+`
+```
+
+</CodeGroup>
+
+<Note>
+**Products sold in variants.** `<marzipan-addtocart>` is the button on its own, with no variant selector. For a product with variants or options, use [`<marzipan-product view="full">`](/web-components/product), which includes the selector.
+</Note>
+
+## A product card
+
+Listings, `collection.products` and `relatedProducts` have a shorter set of fields, with one `image` instead of the gallery.
+
+```liquid snippets/product-card.liquid
+{%- assign image = product.image | default: product.primaryImage -%}
+<a class="card" href="{{ product | product_url }}">
+  {% if image %}<img src="{{ image | image_url: 480 }}" alt="{{ product.name | escape }}" loading="lazy">{% endif %}
+  <strong>{{ product.name }}</strong>
+  <span>{% if product.salePrice %}<s>{{ product.price }}</s> {{ product.salePrice }}{% else %}{{ product.price }}{% endif %}</span>
+</a>
+```
+
+Or let the component draw the card, add to cart included:
+
+```html
+<marzipan-product product="{{ product.slug }}" view="mini"></marzipan-product>
+```

@@ -1,0 +1,88 @@
+---
+title: 'Introduction'
+description: 'Build a site for a Marzipan shop: a theme Marzipan hosts, or your own site using the API and web components.'
+---
+
+There are two ways to build a site for a Marzipan shop. Pick the one that suits how you work.
+
+| | A theme, hosted by Marzipan | Your own site |
+| --- | --- | --- |
+| **What you write** | Liquid templates, CSS and any JavaScript you like | Anything: Astro, Next.js, Nuxt, WordPress, plain HTML |
+| **Where it runs** | On Marzipan, at the edge, cached and cleared on every save | Wherever you host it |
+| **Content and products** | Filled into your templates for you | Read from the [storefront API](/api-reference/introduction) |
+| **Cart, checkout, account** | The [web components](/web-components/introduction) | The web components |
+
+Either way, prices, variants, stock, the cart, checkout and the customer's account come from the web components, so they are always right and always up to date. Everything else is yours.
+
+This section covers themes. If you're building your own site, the [API reference](/api-reference/introduction) and [web components](/web-components/introduction) have what you need, and the [product fields](/themes/products) page shows both ways side by side.
+
+## How a theme is served
+
+1. A shopper visits the shop's address, `{handle}.marzipan.host` or the shop's own domain
+2. Marzipan works out which shop and which version of its theme that address is
+3. The page is drawn from your templates, with the shop's pages, products and collections filled in, in the shopper's market and currency
+4. The page is cached close to the shopper, so the next visitor gets it straight away
+5. When the merchant saves a page, a product or a setting, the cache is cleared and pages are drawn afresh
+
+You don't run a server, and you don't need to think about caching.
+
+## The command-line tool
+
+Everything happens through the `marzipan` command-line tool.
+
+<Steps>
+  <Step title="Install it">
+    ```bash
+    npm install --global @marzipanco/cli
+    ```
+  </Step>
+  <Step title="Connect it to the shop">
+    Create a secret key in the shop's **Settings > API keys**, then:
+    ```bash
+    marzipan login
+    ```
+  </Step>
+  <Step title="Work on the theme">
+    ```bash
+    marzipan dev
+    ```
+    Your theme is drawn at `http://localhost:4400` with the shop's real, published content. The page reloads when you save a file.
+  </Step>
+  <Step title="Check it">
+    ```bash
+    marzipan check
+    ```
+    Finds broken Liquid, missing snippets, block types with no template and files in the wrong place, each with its file and line.
+  </Step>
+  <Step title="Deploy it">
+    ```bash
+    marzipan deploy
+    ```
+    Uploads a new version and gives you a preview address to try it. Nothing changes for shoppers until you make it live:
+    ```bash
+    marzipan live <version>
+    ```
+    Or deploy straight to live with `marzipan deploy --live`.
+  </Step>
+</Steps>
+
+<Note>
+`marzipan types` writes TypeScript for the shop's blocks and products, so your editor knows every field. It's useful for themes and your own site alike.
+</Note>
+
+## Previews
+
+Every version has its own preview address, `{version}--{handle}.marzipan.host`, so you can try it before it goes live. Previews spell out template errors on the page, and are never indexed by search engines. They show the shop's published content, the same as the live site.
+
+## Markets and currencies
+
+A shop can sell in several markets, each with its own currency and prices. A shopper sees their own market's prices: the one they picked with the market switcher, otherwise the one for their country, otherwise the shop's main market. You don't need to do anything for this. Templates are given the right prices for each shopper.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Theme structure" href="/themes/structure">Folders, templates and blocks</Card>
+  <Card title="Variables and filters" href="/themes/variables">What your templates are given</Card>
+  <Card title="Products" href="/themes/products">Every product field, in Liquid and over the API</Card>
+  <Card title="Web components" href="/web-components/introduction">Add to cart, cart, checkout and account</Card>
+</CardGroup>

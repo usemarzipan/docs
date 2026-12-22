@@ -1,0 +1,84 @@
+---
+title: 'Variables and filters'
+description: 'What your templates are given, and the filters Marzipan adds to Liquid.'
+---
+
+Templates are filled in from the shop's [storefront API](/api-reference/introduction): every object has the same fields, in the same shopper's market, as the API gives. `marzipan types` writes them out as TypeScript, which is the quickest way to see every field.
+
+## Everywhere
+
+These are available in every template, block and snippet.
+
+| Variable | What it is |
+| --- | --- |
+| `shop` | The shop's settings: `name`, `logo`, `defaultCurrency`, `markets`, `storeUrl`, `cartRules`, `gifting`, `ageCheck`, and its `handle` |
+| `routes` | The shop's addresses: `routes.store`, `routes.product`, `routes.cart`, `routes.checkout`, `routes.account`, `routes.collection`, `routes.blog`, `routes.post` |
+| `request` | The address being drawn: `request.path`, `request.host`, `request.query`, and `request.page` (the page number from `?page=`) |
+| `page_title`, `page_description` | For `<title>` and the meta description: the page's or product's SEO title where it has one |
+| `content_for_header` | Goes in `<head>`. Loads the web components with the shop's key, and keeps previews out of search engines |
+| `content_for_layout` | In the layout only: the page being drawn |
+| `collections['handle']` | Any collection, looked up when you first use it |
+| `pages.handle` | Any published page, looked up when you first use it |
+
+## On each page
+
+| Template | Variables |
+| --- | --- |
+| `page`, `index` | `page`: `name`, `slug`, `seo` (`title`, `description`, `ogImage`), `blocks`, `publishedAt` |
+| `product` | `product`: see [Products](/themes/products) |
+| `collection` | `collection`: `name`, `slug`, `available`, `products`, and `pagination` (`page`, `previous`, `next`) |
+| `blog` | `posts`: each with `slug`, `title`, `excerpt`, `featuredImage`, `author`, `createdAt` |
+| `post` | `post`: `title`, `slug`, `excerpt`, `content`, `featuredImage`, `author`, `seo`, `collections` |
+| `blocks/*` | `block`: `type`, `key` and `fields` |
+
+```liquid templates/collection.liquid
+<h1>{{ collection.name }}</h1>
+
+<div class="grid">
+  {% for product in collection.products %}
+    {% render 'product-card', product: product %}
+  {% else %}
+    <p>Nothing here yet.</p>
+  {% endfor %}
+</div>
+
+{% if collection.pagination.next %}
+  <a href="?page={{ collection.pagination.next }}">More</a>
+{% endif %}
+```
+
+## Looking things up
+
+Any template can use a collection or page that isn't the one being drawn, by its handle. It's fetched the first time you use it on a page.
+
+```liquid
+{% for product in collections['new-releases'].products limit: 4 %}
+  {% render 'product-card', product: product %}
+{% endfor %}
+
+<footer>{{ pages.contact.seo.description }}</footer>
+```
+
+<Note>
+A page can look up at most 40 things. That's plenty for menus and featured products; a template that needs more should be split up.
+</Note>
+
+## Filters
+
+All of [Liquid's own filters](https://liquidjs.com/filters/overview.html) work, plus these.
+
+| Filter | What it does | Example |
+| --- | --- | --- |
+| `money` | Formats an amount in minor units (pence, cents), like `priceRaw` | `{{ product.priceRaw \| money }}` gives `£23.99` |
+| `image_url` | An image at a width, resized by the CDN | `{{ product.primaryImage \| image_url: 800 }}` |
+| `asset_url` | A file from your theme's `assets/` | `{{ 'theme.css' \| asset_url }}` |
+| `product_url` | A product's address, from `shopRoutes` | `{{ product \| product_url }}` |
+| `collection_url` | A collection's address | `{{ collection \| collection_url }}` |
+| `post_url` | A post's address | `{{ post \| post_url }}` |
+| `page_url` | A page's address (`/` for the home page) | `{{ page \| page_url }}` |
+
+`money` uses the shop's currency unless you give it one: `{{ amount | money: product.currency }}`. Prices that come formatted, like `product.price`, are already in the shopper's currency, so print them as they are.
+
+## Errors
+
+On a preview and in `marzipan dev`, a template error is shown on the page with its file and line. On the live site, shoppers see a plain error page, and `marzipan check` should have caught it first.

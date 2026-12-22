@@ -1,0 +1,137 @@
+---
+title: 'Theme structure'
+description: 'Every theme has the same folders. Marzipan only ever looks for a file in its own place.'
+---
+
+A theme is [Liquid](https://liquidjs.com/tutorials/intro-to-liquid.html) templates in a few fixed folders, plus the files it serves as they are. Every theme has the same shape, so Marzipan never has to search for anything, and `marzipan check` and Marzipan itself refuse a theme that keeps its Liquid anywhere else.
+
+```
+marzipan.json
+layout/
+  theme.liquid          the frame around every page
+templates/
+  page.liquid           a page (required)
+  index.liquid          the home page (optional: page.liquid is used without it)
+  product.liquid
+  collection.liquid     a collection, and the whole store
+  blog.liquid           the list of posts
+  post.liquid
+  cart.liquid
+  checkout.liquid
+  account.liquid
+  404.liquid            a page that isn't there (optional)
+blocks/
+  {type}.liquid         one for each block type in the schema
+snippets/
+  {name}.liquid         pieces you include with {% render %}
+assets/
+  ...                   CSS, JavaScript, images and fonts, served as they are
+```
+
+Your own source files (Tailwind, TypeScript, Sass, any build tool) can live anywhere else in the project. Only the finished theme has to have this shape.
+
+## marzipan.json
+
+```json marzipan.json
+{
+  "shop": "grapewood",
+  "site": {
+    "name": "Harvest",
+    "version": "1.0.0",
+    "build": "npm run build",
+    "dev": "npm run watch",
+    "shopRoutes": { "store": "/wines", "product": "/wines/{slug}" }
+  },
+  "schema": {
+    "version": "1.0.0",
+    "blockTypes": {
+      "hero": {
+        "label": "Hero",
+        "fields": { "heading": { "type": "text" }, "image": { "type": "image" } }
+      }
+    }
+  }
+}
+```
+
+- **`build`** runs before every deploy, so `assets/` is up to date. **`dev`** runs alongside `marzipan dev`, for a watcher
+- **`shopRoutes`** sets the addresses of the shop's pages
+- **`schema`** declares the block types the page editor offers. Leave it out to use the schema the shop already has
+
+## The layout
+
+`layout/theme.liquid` is the frame every page is drawn in. Put the page itself where you want it with `{{ content_for_layout }}`, and `{{ content_for_header }}` inside `<head>`: it loads the web components with the shop's key.
+
+```liquid layout/theme.liquid
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% if page_title %}{{ page_title }} | {% endif %}{{ shop.name }}</title>
+  <link rel="stylesheet" href="{{ 'theme.css' | asset_url }}">
+  {{ content_for_header }}
+</head>
+<body>
+  <header>
+    <a href="/">{{ shop.name }}</a>
+    <marzipan-carticon cart-path="{{ routes.cart }}"></marzipan-carticon>
+  </header>
+  <main>{{ content_for_layout }}</main>
+</body>
+</html>
+```
+
+## Templates and addresses
+
+The address decides the template. The shop's own routes come from `shopRoutes`; the rest are the same for every theme.
+
+| Address | Template | What it's given |
+| --- | --- | --- |
+| `/` | `index`, or `page` | `page` (the page with the slug `home`) |
+| `/{slug}` | `page` | `page` |
+| `shopRoutes.product`, default `/store/{slug}` | `product` | `product` |
+| `shopRoutes.store`, default `/store` | `collection` | `collection` (every product) |
+| `/collections/{slug}` | `collection` | `collection` |
+| `/blog` | `blog` | `posts` |
+| `/blog/{slug}` | `post` | `post` |
+| `shopRoutes.cart`, `checkout`, `account` | `cart`, `checkout`, `account` | nothing: put the component in |
+| anything else | `404` | nothing, with a 404 status |
+
+Only published pages are shown. A draft page is a 404 until it's published.
+
+## Blocks
+
+A page is an ordered list of blocks. `{% blocks %}` draws them in order, each with its own template from `blocks/`, which is given `block`:
+
+```liquid templates/page.liquid
+{% blocks %}
+```
+
+```liquid blocks/hero.liquid
+<section class="hero" style="background-image: url('{{ block.fields.image.first | image_url: 1800 }}')">
+  <h1>{{ block.fields.heading }}</h1>
+</section>
+```
+
+`block.fields` holds the block's fields by name. `block.type` and `block.key` are there too.
+
+- **Every block type in the schema needs a file** in `blocks/`, and every file in `blocks/` needs a block type. `marzipan check` tells you which are missing
+- **A section saved before the page had block types** is drawn with `blocks/text.liquid`. Its fields are usually `header` and `copy`
+- **A block type with no file** is left out of the live site, and shown as a note on previews
+
+## Snippets
+
+Pieces you use in more than one place go in `snippets/`, and are included with `render`. A snippet sees only what you pass it, plus the globals (`shop`, `routes` and the rest).
+
+```liquid
+{% render 'product-card', product: product %}
+```
+
+## Assets
+
+Everything in `assets/` is served as it is, from Marzipan's CDN. Link to a file with `asset_url`, never with a path of your own, so each version's files stay with that version:
+
+```liquid
+<link rel="stylesheet" href="{{ 'theme.css' | asset_url }}">
+<script src="{{ 'theme.js' | asset_url }}" type="module"></script>
+```

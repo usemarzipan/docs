@@ -275,6 +275,21 @@
         ]
       },
       {
+        "tab": "Themes",
+        "icon": "palette",
+        "groups": [
+          {
+            "group": "Themes",
+            "pages": [
+              "themes/introduction",
+              "themes/structure",
+              "themes/variables",
+              "themes/products"
+            ]
+          }
+        ]
+      },
+      {
         "tab": "Changelog",
         "icon": "history",
         "pages": [
